@@ -101,10 +101,10 @@ uv pip install -e ".[dev]"
 
 ```bash
 # stdio mode (default — for MCP clients)
-swaitch
+swaitch run
 
 # HTTP mode (for remote/web access)
-swaitch --transport http --port 8000
+swaitch run --transport http --port 8000
 ```
 
 ### 2. Connect from your IDE
@@ -117,7 +117,9 @@ Add to your MCP client configuration:
   "mcpServers": {
     "swaitch": {
       "command": "swaitch",
-      "args": []
+      "args": [
+        "run"
+      ]
     }
   }
 }
@@ -187,7 +189,7 @@ src/swaitch/
 
 ```python
 from swaitch.parsers.base import BaseParser
-from swaitch.models import IDEType, IDESource, ConversationSummary, Conversation
+from swaitch.models import IDEType, IDESource, Conversation
 
 class MyIDEParser(BaseParser):
     @property
@@ -206,8 +208,8 @@ class MyIDEParser(BaseParser):
         # Return directories to monitor
         ...
 
-    def list_conversations(self, limit=50) -> list[ConversationSummary]:
-        # Return lightweight conversation summaries
+    def list_conversation_ids(self) -> list[str]:
+        # Return a list of all conversation IDs
         ...
 
     def get_conversation(self, conversation_id: str) -> Conversation:
@@ -219,28 +221,6 @@ Then register it in `server.py`:
 
 ```python
 registry.register(MyIDEParser())
-```
-
-
-
-## Configuration
-
-swAItch works with **zero configuration** — it auto-detects IDE data paths based on your OS:
-
-| OS | Cursor Data |
-|----|------------|
-| macOS | `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` |
-| Linux | `~/.config/Cursor/User/globalStorage/state.vscdb` |
-| Windows | `%APPDATA%\Cursor\User\globalStorage\state.vscdb` |
-
-### Custom transport
-
-```bash
-# Default: stdio (for MCP clients)
-swaitch
-
-# HTTP mode
-swaitch --transport http --host 0.0.0.0 --port 9000
 ```
 
 ## Contributing
