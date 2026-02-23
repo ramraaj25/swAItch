@@ -16,6 +16,10 @@ src/swaitch/
 ├── config.py          # Platform-aware path resolution
 ├── tools.py           # MCP tool definitions
 ├── watcher.py         # Async file system watcher
+├── sync.py            # Synchronization layer (Parsers -> DB)
+├── db/                # Central SQLite database package
+│   ├── session.py     # SQLAlchemy setup and session management
+│   └── models.py      # SQLAlchemy ORM definitions
 └── parsers/
     ├── base.py        # Abstract BaseParser contract
     ├── registry.py    # Parser registry (discovery + lookup)
@@ -29,19 +33,27 @@ sequenceDiagram
     participant Client as MCP Client
     participant Server as FastMCP Server
     participant Tools as tools.py
-    participant Registry as ParserRegistry
+    participant DB as swaitch.db (SQLite)
+    participant Sync as sync.py
     participant Parser as CursorParser
-    participant DB as SQLite (state.vscdb)
+    participant IDE_DB as IDE Storage (state.vscdb)
 
-    Client->>Server: call tool (e.g., list_sources)
+    Note over Server,IDE_DB: Background Sync (On Startup & File Changes)
+    Server->>Sync: Background Thread Trigger
+    Sync->>Parser: list_conversation_ids()
+    Parser->>IDE_DB: query IDs
+    Parser-->>Sync: ["uuid-1", "uuid-2"]
+    Sync->>Parser: get_conversation("uuid-1")
+    Parser->>IDE_DB: read full row + JSON
+    Parser-->>Sync: Conversation Object
+    Sync->>DB: Upsert Conversation & Messages
+
+    Note over Client,DB: Tool Call Execution (Fast)
+    Client->>Server: call tool (list_conversations)
     Server->>Tools: dispatch
-    Tools->>Registry: detect_sources()
-    Registry->>Parser: detect()
-    Parser->>DB: check globalStorage/state.vscdb
-    DB-->>Parser: exists ✅
-    Parser-->>Registry: IDESource(status=available)
-    Registry-->>Tools: [IDESource, ...]
-    Tools-->>Client: {sources: [...]}
+    Tools->>DB: query available rows
+    DB-->>Tools: lightweight rows
+    Tools-->>Client: {conversations: [...]}
 ```
 
 ## Design Principles
@@ -58,13 +70,14 @@ class WindsurfParser(BaseParser):
 
 ### Dependency Inversion
 
-Tools depend on the `ParserRegistry` abstraction, never on concrete parsers. The registry is injected via closure during server startup.
+Tools depend entirely on the central `swaitch.db`, never directly on parsers. Parsers are orchestrated exclusively by `sync.py`.
 
 ```python
-def register_tools(mcp, registry: ParserRegistry):
-    @mcp.tool
-    def list_sources():
-        return registry.detect_sources()  # abstract interface
+@mcp.tool
+def list_conversations(source: str):
+    session = get_session()
+    # Query the central normalized database directly
+    return session.query(ConversationRow).filter_by(source=source).all()
 ```
 
 ### Single Responsibility
@@ -74,10 +87,13 @@ def register_tools(mcp, registry: ParserRegistry):
 | `models.py` | Data structures |
 | `config.py` | Path resolution |
 | `parsers/base.py` | Parser contract |
-| `parsers/registry.py` | Parser lifecycle |
+| `parsers/registry.py` | Parser discovery |
 | `parsers/cursor.py` | Cursor-specific parsing |
-| `tools.py` | MCP tool definitions |
-| `watcher.py` | File system monitoring |
+| `db/models.py` | SQLAlchemy local cache schemas |
+| `db/session.py` | SQLAlchemy connection pool |
+| `sync.py` | Synchronizing parsers into `swaitch.db` |
+| `tools.py` | MCP tool definitions (reads from DB) |
+| `watcher.py` | File system monitoring (triggers sync) |
 | `server.py` | Wiring everything together |
 
 ## File Watcher
@@ -86,7 +102,7 @@ The watcher runs as an async background task during server lifespan:
 
 1. Collects watch paths from all available parsers
 2. Uses `watchfiles` (Rust-based) for efficient monitoring
-3. On change → invalidates parser caches
-4. Next tool call picks up fresh data automatically
+3. On change → triggers `sync.py` in a background thread pool
+4. Next tool call picks up fresh data instantly from the local `swaitch.db` sqlite file
 
 No polling, no stale data.

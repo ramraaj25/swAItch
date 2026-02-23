@@ -13,7 +13,7 @@
 <br/>
 Stop losing context. Start where you left off — in any IDE.
 
-[Install](#install) · [Quick Start](#quick-start) · [Tools](#tools) · [Docs](https://swaitch.mintlify.app) · [Contributing](#contributing)
+[Install](#install) · [Quick Start](#quick-start) · [Tools](#tools) · [Docs](https://www.swaitch.io) · [Contributing](#contributing)
 
 </div>
 
@@ -26,12 +26,12 @@ You're deep in a conversation with your AI assistant in Cursor. You've discussed
 swAItch makes IDE conversations portable. It's an [MCP server](https://modelcontextprotocol.io/) that reads your conversation history from any supported IDE and exposes it as tools that any MCP-compatible client can call.
 
 ```
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Cursor    │     │  VS Code    │     │  Windsurf   │
-│  (source)   │     │  (source)   │     │  (source)   │
-└──────┬──────┘     └──────┬──────┘     └──────┬──────┘
-       │                   │                   │
-       └───────────┬───────┘───────────────────┘
+┌─────────────┐     ┌─────────────┐
+│   Cursor    │     │  VS Code    │
+│  (source)   │     │  (source)   │
+└──────┬──────┘     └──────┬──────┘
+       │                   │
+       └───────────┬───────┘
                    │
            ┌───────▼────────┐
            │    swAItch     │
@@ -68,7 +68,6 @@ swAItch makes IDE conversations portable. It's an [MCP server](https://modelcont
 |-----|--------|---------------|
 | **Cursor** | Supported | SQLite (`state.vscdb`) |
 | **VS Code Copilot** | Roadmap | JSON (`chatSessions/`) |
-| **Windsurf** | Roadmap | Protobuf (`.pb`) |
 | **Codex** | Roadmap | Pending |
 
 > Want to add support for your IDE? See [Contributing](#contributing) — just implement `BaseParser`!
@@ -90,7 +89,7 @@ uv pip install swaitch
 ### From source (development)
 
 ```bash
-git clone https://github.com/yourusername/swaitch.git
+git clone https://github.com/ramraaj25/swAItch.git
 cd swaitch
 uv pip install -e ".[dev]"
 ```
@@ -140,13 +139,14 @@ You: "Bring in that architecture discussion from Cursor"
 
 ## Tools
 
-swAItch exposes three MCP tools:
+swAItch exposes four MCP tools:
 
 | Tool | Description | Parameters |
 |------|-------------|------------|
 | `list_sources` | Discover which IDEs have conversation data available | — |
-| `list_conversations` | List conversations from an IDE with summaries | `source`, `limit` |
+| `list_conversations` | List conversations from an IDE with summaries | `source`, `limit`, `offset` |
 | `get_conversation` | Get full conversation content (messages + artifacts) | `conversation_id`, `source` |
+| `get_conversation_message` | Fetch full untruncated content for a specific message | `message_id` |
 
 ### Typical Workflow
 
@@ -228,7 +228,7 @@ registry.register(MyIDEParser())
 Contributions are welcome! Here's how to get started:
 
 1. Fork the repository
-2. Clone your fork: `git clone https://github.com/yourusername/swaitch.git`
+2. Clone your fork: `git clone https://github.com/ramraaj25/swAItch.git`
 3. Install dev dependencies: `uv pip install -e ".[dev]"`
 4. Create a branch: `git checkout -b feature/my-parser`
 5. Make your changes

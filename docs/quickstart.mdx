@@ -16,7 +16,7 @@ uv pip install swaitch
 ```
 
 ```bash From source
-git clone https://github.com/yourusername/swaitch.git
+git clone https://github.com/ramraaj25/swAItch.git
 cd swaitch
 uv pip install -e ".[dev]"
 ```
@@ -30,7 +30,7 @@ uv pip install -e ".[dev]"
 For MCP clients like Cursor or Claude Desktop:
 
 ```bash
-swaitch
+swaitch run
 ```
 
 ### HTTP mode
@@ -38,7 +38,7 @@ swaitch
 For remote access or web integrations:
 
 ```bash
-swaitch --transport http --port 8000
+swaitch run --transport http --port 8000
 ```
 
 ## Connect from your IDE
@@ -52,7 +52,9 @@ Add swAItch to your MCP client configuration:
   "mcpServers": {
     "swaitch": {
       "command": "swaitch",
-      "args": []
+      "args": [
+        "run"
+      ]
     }
   }
 }

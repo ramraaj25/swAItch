@@ -25,7 +25,6 @@ class ParserRegistry:
     Usage:
         registry = ParserRegistry()
         registry.register(CursorParser())
-        registry.register(WindsurfParser())  # future
 
         sources = registry.detect_sources()
         parser = registry.get_parser(IDEType.CURSOR)

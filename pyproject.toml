@@ -53,10 +53,10 @@ dev = [
 swaitch = "swaitch.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/yourusername/swaitch"
-Documentation = "https://swaitch.mintlify.app"
-Repository = "https://github.com/yourusername/swaitch"
-Issues = "https://github.com/yourusername/swaitch/issues"
+Homepage = "https://github.com/ramraaj25/swAItch"
+Documentation = "https://www.swaitch.io"
+Repository = "https://github.com/ramraaj25/swAItch"
+Issues = "https://github.com/ramraaj25/swAItch/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/swaitch"]

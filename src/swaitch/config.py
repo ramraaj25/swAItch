@@ -61,12 +61,7 @@ class IDEPaths:
             self, "vscode_workspace_storage", vscode_base / "workspaceStorage"
         )
 
-        # Windsurf
-        object.__setattr__(
-            self,
-            "windsurf_cascade",
-            home / ".codeium" / "windsurf" / "cascade",
-        )
+
 
 
 @dataclass(frozen=True)

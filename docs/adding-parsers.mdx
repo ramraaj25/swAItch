@@ -48,7 +48,7 @@ Create a new file in `parsers/` that extends `BaseParser`:
 ```python
 # parsers/windsurf.py
 from swaitch.parsers.base import BaseParser
-from swaitch.models import IDEType, IDESource, ConversationSummary, Conversation
+from swaitch.models import IDEType, IDESource, Conversation
 
 class WindsurfParser(BaseParser):
 
@@ -84,8 +84,8 @@ class WindsurfParser(BaseParser):
             return [config.paths.windsurf_cascade]
         return []
 
-    def list_conversations(self, limit=50) -> list[ConversationSummary]:
-        """List conversations from Windsurf's data files."""
+    def list_conversation_ids(self) -> list[str]:
+        """List conversation IDs from Windsurf's data files."""
         # Your implementation here
         ...
 
@@ -119,7 +119,7 @@ That's it! The MCP tools, file watcher, and everything else automatically pick u
     Return `SourceStatus.NOT_FOUND` from `detect()` if the IDE isn't installed. Never raise exceptions from detection.
   </Accordion>
   <Accordion title="Sort by recency">
-    `list_conversations()` should return results sorted by `updated_at` descending (most recent first).
+    `list_conversation_ids()` should ideally return results sorted by recency if the underlying storage supports it easily.
   </Accordion>
   <Accordion title="Include metadata">
     Use the `metadata` dict on `Conversation` and `ChatMessage` to pass IDE-specific info that doesn't fit the standard model.

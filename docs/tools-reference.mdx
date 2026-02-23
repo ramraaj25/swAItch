@@ -3,7 +3,7 @@ title: Tools Reference
 description: "Complete reference for all swAItch MCP tools"
 ---
 
-swAItch exposes three MCP tools that follow a natural workflow: discover → browse → fetch.
+swAItch exposes four MCP tools that follow a natural workflow: discover → browse → fetch (conversation or message).
 
 ## `list_sources`
 
@@ -52,8 +52,9 @@ List conversations from a specific IDE source with lightweight summaries.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `source` | string | ✅ | — | IDE identifier (e.g., `"cursor"`) |
-| `limit` | integer | ❌ | 50 | Maximum conversations to return |
+| `source` | string | Yes | — | IDE identifier (e.g., `"cursor"`) |
+| `limit` | integer | No | 50 | Maximum conversations to return |
+| `offset` | integer | No | 0 | Pagination offset |
 
 ### Response
 
@@ -84,8 +85,8 @@ Get the full conversation content including all messages and artifacts.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `conversation_id` | string | ✅ | ID from `list_conversations` results |
-| `source` | string | ✅ | IDE identifier matching the conversation |
+| `conversation_id` | string | Yes | ID from `list_conversations` results |
+| `source` | string | Yes | IDE identifier matching the conversation |
 
 ### Response
 
@@ -118,6 +119,28 @@ Get the full conversation content including all messages and artifacts.
     "message_count": 15,
     "db_path": "/Users/you/Library/Application Support/Cursor/User/globalStorage/state.vscdb"
   }
+}
+```
+
+---
+
+## `get_conversation_message`
+
+Get the full, untruncated content of a specific message. This is useful when `get_conversation` returns a message with `"is_truncated": true` due to length limits.
+
+### Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `message_id` | string | Yes | The unique ID of the message to fetch |
+
+### Response
+
+```json
+{
+  "message_id": "msg-123456",
+  "content": "Full, untruncated message text goes here...",
+  "source": "cursor"
 }
 ```
 

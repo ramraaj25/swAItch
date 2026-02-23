@@ -1,7 +1,11 @@
 {
     "$schema": "https://mintlify.com/schema.json",
     "name": "swAItch",
-    "favicon": "/favicon.svg",
+    "favicon": "/favicon.png",
+    "logo": {
+        "dark": "/logo.png",
+        "light": "/logo-light.png"
+    },
     "colors": {
         "primary": "#7C3AED",
         "light": "#A78BFA",
@@ -14,7 +18,7 @@
     "topbarLinks": [
         {
             "name": "GitHub",
-            "url": "https://github.com/yourusername/swaitch"
+            "url": "https://github.com/ramraaj25/swAItch"
         }
     ],
     "topbarCtaButton": {
@@ -41,15 +45,9 @@
                 "architecture",
                 "adding-parsers"
             ]
-        },
-        {
-            "group": "Security",
-            "pages": [
-                "threat-model"
-            ]
         }
     ],
     "footerSocials": {
-        "github": "https://github.com/yourusername/swaitch"
+        "github": "https://github.com/ramraaj25/swAItch"
     }
 }
