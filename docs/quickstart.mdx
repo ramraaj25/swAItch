@@ -1,0 +1,94 @@
+---
+title: Quick Start
+description: "Get swAItch running in under 2 minutes"
+---
+
+## Install
+
+<CodeGroup>
+
+```bash pip
+pip install swaitch
+```
+
+```bash uv (recommended)
+uv pip install swaitch
+```
+
+```bash From source
+git clone https://github.com/yourusername/swaitch.git
+cd swaitch
+uv pip install -e ".[dev]"
+```
+
+</CodeGroup>
+
+## Run the server
+
+### stdio mode (default)
+
+For MCP clients like Cursor or Claude Desktop:
+
+```bash
+swaitch
+```
+
+### HTTP mode
+
+For remote access or web integrations:
+
+```bash
+swaitch --transport http --port 8000
+```
+
+## Connect from your IDE
+
+Add swAItch to your MCP client configuration:
+
+<CodeGroup>
+
+```json Cursor / Claude Desktop
+{
+  "mcpServers": {
+    "swaitch": {
+      "command": "swaitch",
+      "args": []
+    }
+  }
+}
+```
+
+</CodeGroup>
+
+## Use it
+
+Once connected, just tell your AI assistant what you need:
+
+<Steps>
+  <Step title="Discover sources">
+    Ask: *"What IDE conversations do I have available?"*
+
+    The agent calls `list_sources` and shows you which IDEs have data.
+  </Step>
+  <Step title="Browse conversations">
+    Ask: *"Show me my Cursor conversations"*
+
+    The agent calls `list_conversations` and lists them with titles and summaries.
+  </Step>
+  <Step title="Import context">
+    Ask: *"Bring in the authentication architecture discussion"*
+
+    The agent calls `get_conversation` and retrieves the full context — messages, plans, and all artifacts.
+  </Step>
+</Steps>
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Tools Reference" icon="wrench" href="/tools-reference">
+    Full documentation for all MCP tools.
+  </Card>
+  <Card title="Architecture" icon="sitemap" href="/architecture">
+    Understand how swAItch works under the hood.
+  </Card>
+</CardGroup>

@@ -1,0 +1,139 @@
+---
+title: Tools Reference
+description: "Complete reference for all swAItch MCP tools"
+---
+
+swAItch exposes three MCP tools that follow a natural workflow: discover → browse → fetch.
+
+## `list_sources`
+
+Discover which IDEs have conversation data available on the user's system.
+
+**Call this first** to see what's available before trying to fetch conversations.
+
+### Parameters
+
+None.
+
+### Response
+
+```json
+{
+  "sources": [
+    {
+      "ide": "cursor",
+      "name": "Cursor",
+      "data_path": "/Users/you/Library/Application Support/Cursor/User/globalStorage",
+      "status": "available",
+      "conversation_count": 4
+    }
+  ],
+  "total": 1,
+  "available": 1
+}
+```
+
+### Status Values
+
+| Status | Meaning |
+|--------|---------|
+| `available` | IDE data found and parseable |
+| `not_found` | IDE not installed or no data directory |
+| `unsupported` | IDE detected but parser not yet implemented |
+| `error` | Detection failed (see `error_message`) |
+
+---
+
+## `list_conversations`
+
+List conversations from a specific IDE source with lightweight summaries.
+
+### Parameters
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `source` | string | ✅ | — | IDE identifier (e.g., `"cursor"`) |
+| `limit` | integer | ❌ | 50 | Maximum conversations to return |
+
+### Response
+
+```json
+{
+  "source": "cursor",
+  "conversations": [
+    {
+      "conversation_id": "c5da982d-b628-4fc8-98de-01f6c4454fc7",
+      "title": "Building an app called swaitch",
+      "summary": "Status: completed",
+      "source": "cursor",
+      "updated_at": "2026-02-20T23:41:36.708Z",
+      "message_count": 15
+    }
+  ],
+  "total": 4
+}
+```
+
+---
+
+## `get_conversation`
+
+Get the full conversation content including all messages and artifacts.
+
+### Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `conversation_id` | string | ✅ | ID from `list_conversations` results |
+| `source` | string | ✅ | IDE identifier matching the conversation |
+
+### Response
+
+```json
+{
+  "conversation_id": "c5da982d-b628-4fc8-98de-01f6c4454fc7",
+  "title": "Building an app called swaitch",
+  "summary": "",
+  "source": "cursor",
+  "messages": [
+    {
+      "role": "user",
+      "content": "hello",
+      "timestamp": "2026-02-20T23:40:59.901Z",
+      "metadata": {}
+    },
+    {
+      "role": "assistant",
+      "content": "Hello. How can I help you today?",
+      "timestamp": "2026-02-20T23:41:02.082Z",
+      "metadata": {
+        "model": "default",
+        "thinking": "The user has simply said hello..."
+      }
+    }
+  ],
+  "artifacts": {},
+  "metadata": {
+    "status": "completed",
+    "message_count": 15,
+    "db_path": "/Users/you/Library/Application Support/Cursor/User/globalStorage/state.vscdb"
+  }
+}
+```
+
+## Error Handling
+
+All tools return error information inline rather than throwing exceptions:
+
+```json
+{
+  "error": "Unknown source 'vim'. Available: ['cursor']",
+  "conversations": []
+}
+```
+
+```json
+{
+  "error": "Conversation 'invalid-id' not found in cursor"
+}
+```

@@ -1,0 +1,92 @@
+---
+title: Architecture
+description: "How swAItch is built — SOLID principles, module responsibilities, and data flow"
+---
+
+# Architecture
+
+swAItch follows **SOLID principles** with a clean, modular design that makes it easy to extend and maintain.
+
+## Module Map
+
+```
+src/swaitch/
+├── server.py          # FastMCP server + lifespan management
+├── models.py          # Pydantic v2 data models (shared language)
+├── config.py          # Platform-aware path resolution
+├── tools.py           # MCP tool definitions
+├── watcher.py         # Async file system watcher
+└── parsers/
+    ├── base.py        # Abstract BaseParser contract
+    ├── registry.py    # Parser registry (discovery + lookup)
+    └── cursor.py      # Cursor IDE parser
+```
+
+## Data Flow
+
+```mermaid
+sequenceDiagram
+    participant Client as MCP Client
+    participant Server as FastMCP Server
+    participant Tools as tools.py
+    participant Registry as ParserRegistry
+    participant Parser as CursorParser
+    participant DB as SQLite (state.vscdb)
+
+    Client->>Server: call tool (e.g., list_sources)
+    Server->>Tools: dispatch
+    Tools->>Registry: detect_sources()
+    Registry->>Parser: detect()
+    Parser->>DB: check globalStorage/state.vscdb
+    DB-->>Parser: exists ✅
+    Parser-->>Registry: IDESource(status=available)
+    Registry-->>Tools: [IDESource, ...]
+    Tools-->>Client: {sources: [...]}
+```
+
+## Design Principles
+
+### Open/Closed Principle
+
+New IDE parsers are added by creating a new class that extends `BaseParser`. No existing code is modified.
+
+```python
+# Adding Windsurf support — zero changes to existing files
+class WindsurfParser(BaseParser):
+    ...
+```
+
+### Dependency Inversion
+
+Tools depend on the `ParserRegistry` abstraction, never on concrete parsers. The registry is injected via closure during server startup.
+
+```python
+def register_tools(mcp, registry: ParserRegistry):
+    @mcp.tool
+    def list_sources():
+        return registry.detect_sources()  # abstract interface
+```
+
+### Single Responsibility
+
+| Module | Responsibility |
+|--------|---------------|
+| `models.py` | Data structures |
+| `config.py` | Path resolution |
+| `parsers/base.py` | Parser contract |
+| `parsers/registry.py` | Parser lifecycle |
+| `parsers/cursor.py` | Cursor-specific parsing |
+| `tools.py` | MCP tool definitions |
+| `watcher.py` | File system monitoring |
+| `server.py` | Wiring everything together |
+
+## File Watcher
+
+The watcher runs as an async background task during server lifespan:
+
+1. Collects watch paths from all available parsers
+2. Uses `watchfiles` (Rust-based) for efficient monitoring
+3. On change → invalidates parser caches
+4. Next tool call picks up fresh data automatically
+
+No polling, no stale data.

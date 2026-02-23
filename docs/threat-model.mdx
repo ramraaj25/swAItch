@@ -1,0 +1,251 @@
+---
+title: Threat Model
+description: "Security assumptions, assets, trust boundaries, and threats for swAItch"
+---
+
+# Threat Model
+
+This document describes the threat model for **swAItch**: assets, trust boundaries, data flows, threat actors, and mitigations. Use it for security reviews, onboarding, and when adding new features (e.g. HTTP transport, new parsers, or persistence).
+
+## Scope
+
+**In scope**
+
+- swAItch MCP server (stdio and HTTP transports)
+- Parser registry and all IDE parsers (Cursor and future parsers)
+- File system watcher and in-memory caches
+- MCP tool API: `list_sources`, `list_conversations`, `get_conversation`
+- Configuration and path resolution (e.g. `~/.swaitch/`, IDE data paths)
+
+**Out of scope**
+
+- Security of the MCP protocol or FastMCP library
+- Security of the host IDE (Cursor, VS Code, etc.) or their storage
+- Supply chain security of Python dependencies (assumed handled via pip/uv and lockfiles)
+
+## System Overview
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  MCP Client (Cursor, Antigravity, Claude Desktop, etc.)          │
+└─────────────────────────────┬───────────────────────────────────┘
+                              │ stdio or HTTP
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  swAItch Server                                                   │
+│  ┌─────────────┐  ┌──────────────┐  ┌─────────────────────────┐  │
+│  │ tools.py    │  │ ParserRegistry│  │ watcher (watchfiles)    │  │
+│  │ (MCP tools) │  │ + parsers     │  │ (cache invalidation)   │  │
+│  └──────┬──────┘  └──────┬───────┘  └───────────┬─────────────┘  │
+│         │                │                       │                │
+└─────────┼────────────────┼───────────────────────┼────────────────┘
+          │                │                       │
+          │                ▼                       ▼
+          │    ┌───────────────────────────────────────────┐
+          │    │  Host file system (read-only access)       │
+          │    │  - Cursor: globalStorage/state.vscdb (ro)   │
+          │    │  - Future: VS Code, Windsurf paths          │
+          │    │  - Config: ~/.swaitch/ (cache_dir reserved) │
+          │    └───────────────────────────────────────────┘
+          │
+          ▼
+   Responses (conversation summaries, full messages, artifacts)
+```
+
+## Assets
+
+| Asset | Sensitivity | Location / Flow |
+|-------|-------------|------------------|
+| **Conversation content** | High | Stored in IDE databases/files; read by parsers; returned via MCP tools. May include code, design decisions, and proprietary context. |
+| **Conversation metadata** | Medium | Titles, timestamps, message counts, source paths. Exposed in `list_sources` and `list_conversations`. |
+| **IDE data paths** | Low | Paths to Cursor/VS Code/Windsurf storage. Exposed in `IDESource.data_path` and in conversation metadata. |
+| **Server availability** | Low | Denial of service (e.g. crash or resource exhaustion) affects ability to fetch context. |
+
+## Trust Boundaries
+
+1. **Process boundary**  
+   The MCP client (IDE or CLI) and swAItch run as separate processes. Over stdio, the client is typically the same user that started swAItch; over HTTP, the network is a trust boundary.
+
+2. **User boundary**  
+   swAItch runs with the same OS user as the IDE. It reads from that user’s home directory and IDE data paths. There is no multi-tenant or cross-user access.
+
+3. **File system**  
+   Parsers read from known paths (e.g. Cursor’s `state.vscdb`). Cursor parser uses **read-only** SQLite (`?mode=ro`) to avoid locking the IDE’s DB. No parser writes to IDE directories. The only configured “write” path is `~/.swaitch/cache` (reserved for future use; currently unused).
+
+## Data Flow Summary
+
+| Flow | Direction | Data | Trust note |
+|------|-----------|------|------------|
+| MCP client → swAItch | In | Tool calls: `list_sources`, `list_conversations(source, limit)`, `get_conversation(conversation_id, source)` | Inputs are source names and conversation IDs; no arbitrary file paths. |
+| swAItch → host FS | Read | IDE DBs and files (read-only) | Paths from config only; no user-supplied paths. |
+| swAItch → MCP client | Out | Sources list, conversation summaries, full conversations (messages + artifacts) | All content from this user’s IDE data. |
+| Watcher | Read | Watch paths from parsers; only triggers cache invalidation | No data exfiltrated; in-memory only. |
+
+## Threat Actors
+
+| Actor | Motivation | Capability |
+|-------|------------|------------|
+| **Local attacker (other process)** | Access another user’s conversations or disrupt service | Depends on OS isolation; same-user processes can often read same files. |
+| **Remote attacker (HTTP only)** | Access or abuse swAItch when bound to network | Only relevant if HTTP transport is used and bound to 0.0.0.0 or reachable from network. |
+| **Malicious or buggy MCP client** | Abuse tool API to cause crashes, leaks, or unexpected behavior | Can send arbitrary tool arguments (e.g. large `limit`, long IDs). |
+| **Compromised dependency** | Supply chain attack | Assumed out of scope; mitigate with lockfiles and trusted registries. |
+
+## Threats and Mitigations
+
+### 1. Unauthorized access to conversation data
+
+**Threat**  
+An attacker gains access to conversation content or metadata that belongs to the user.
+
+**Context**  
+- stdio: Only the process that started swAItch (typically the IDE) can send MCP messages. Same-user isolation.
+- HTTP: If the server is bound to `0.0.0.0` or a reachable interface without auth, anyone on the network could call tools and read all exposed conversations.
+
+**Mitigations**
+
+- **stdio (default):** No network exposure; only the local MCP client can talk to swAItch.
+- **HTTP:** Bind to `127.0.0.1` by default. If binding to `0.0.0.0`, document that the server is unprotected and should only be used in trusted networks or behind auth (e.g. reverse proxy with authentication).
+- **No path injection:** Tools do not accept file paths; they accept `source` (enum-like) and `conversation_id`. Parsers use only configured paths from `config.paths`.
+
+**Residual risk**  
+If an attacker can run code as the same user (e.g. malicious extension or script), they could start an MCP client and point it at the same swAItch process (stdio) or at the HTTP endpoint. That is a host/IDE trust issue, not swAItch-specific.
+
+---
+
+### 2. Information disclosure via logs or errors
+
+**Threat**  
+Conversation content, paths, or PII are logged or returned in error payloads and later exposed (e.g. log aggregation, support tickets).
+
+**Context**  
+- `logger.info` / `logger.exception` used in server, tools, parsers, watcher.
+- Tool responses include `error` strings and structured data (e.g. `db_path` in conversation metadata).
+
+**Mitigations**
+
+- Avoid logging full message content or large blobs; log IDs and counts where possible.
+- Review error messages returned to the client (e.g. `ConversationNotFoundError`) to ensure they don’t leak sensitive paths or content.
+- Document that `metadata.db_path` (and similar) in API responses can reveal local paths; acceptable for local-first tooling but consider stripping or redacting if a web/remote front-end is added.
+
+**Residual risk**  
+Paths and conversation titles are still visible in tool responses; acceptable for the current “local MCP server” use case.
+
+---
+
+### 3. Denial of service (CPU, memory, or hang)
+
+**Threat**  
+An attacker or buggy client causes high CPU, memory growth, or indefinite hang so the server becomes unusable.
+
+**Context**  
+- `list_conversations(limit=50)` and `get_conversation(id, source)` can be called with arbitrary `limit` or `conversation_id`.
+- Parsers open SQLite (read-only) and iterate over composers/bubbles; very large DBs or huge conversations could increase latency or memory.
+- File watcher uses `watchfiles`; large directory trees could add cost.
+
+**Mitigations**
+
+- Enforce a maximum `limit` in tools (e.g. cap at 100 or 200) to bound list size and parser work.
+- Validate or bound `conversation_id` length and character set to avoid pathological parser behavior.
+- Keep DB access read-only and avoid loading entire DB into memory; stream or page where feasible.
+- Watcher only watches parser-supplied paths (bounded set of IDE data dirs), not arbitrary user paths.
+
+**Recommendation**  
+Add explicit `limit` cap and optional timeouts for long-running tool calls if profiling shows risk.
+
+---
+
+### 4. Path traversal or injection into file system access
+
+**Threat**  
+User or client input is used to construct file paths, leading to reading files outside IDE data directories.
+
+**Context**  
+- `source` is mapped to `IDEType` (enum); `conversation_id` is used as a key/ID in the parser (e.g. SQLite key), not as a path component.
+- All file paths come from `config.paths` (e.g. `cursor_global_storage`, `state.vscdb`). No user-controlled path segments.
+
+**Mitigations**
+
+- Do not introduce tool parameters that accept file paths or path segments.
+- For future parsers that might use filenames derived from IDs, validate/sanitize and ensure resolution stays under the parser’s configured root directory.
+
+**Residual risk**  
+Low for current design; new parsers (e.g. file-based) must follow the same rule.
+
+---
+
+### 5. SQL injection or unsafe DB access (Cursor parser)
+
+**Threat**  
+Malicious `conversation_id` or other input is used in raw SQL, leading to injection or unexpected DB access.
+
+**Context**  
+Cursor parser uses parameterized queries, e.g. `WHERE key = ?` with `(key,)`. Keys are prefixed (e.g. `composerData:`, `bubbleId:...`).
+
+**Mitigations**
+
+- Keep using parameterized queries for all user- or ID-derived values.
+- Do not build SQL from string concatenation or f-strings with client input.
+
+**Residual risk**  
+Low as long as this pattern is followed and reviewed for new parsers that use SQL or similar.
+
+---
+
+### 6. Cache poisoning or cross-session leakage
+
+**Threat**  
+In-memory caches (e.g. Cursor parser’s `_conversations_cache`) are manipulated so one client or session sees another’s data, or stale/malformed data is served.
+
+**Context**  
+- Single process; cache is per parser instance, shared across all MCP tool calls in that process.
+- Watcher invalidates caches on file changes; no TTL or user-scoping.
+
+**Mitigations**
+
+- swAItch is single-user by design; no multi-tenant or multi-session isolation required at the cache layer.
+- Invalidation on file change keeps data fresh; ensure parsers do not cache in a way that mixes up IDs or sources.
+- If future features add persistent cache under `~/.swaitch/cache`, consider integrity and isolation (e.g. no shared cache between users if ever multi-user).
+
+**Residual risk**  
+Low for current single-user, local usage.
+
+---
+
+### 7. HTTP transport exposure (when used)
+
+**Threat**  
+When running with `--transport http`, the server is reachable over the network. Without authentication, anyone who can reach the port can list and fetch all conversations.
+
+**Mitigations**
+
+- Default HTTP host is `127.0.0.1` so the server is not reachable from other machines.
+- Document that `--host 0.0.0.0` is for advanced/trusted setups only and that auth (e.g. reverse proxy, API key, or TLS client cert) should be considered.
+- Future: optional API key or token for HTTP transport; or recommend running behind a reverse proxy with auth.
+
+**Residual risk**  
+Users who bind to 0.0.0.0 without auth accept the risk; document it clearly.
+
+---
+
+## Assumptions
+
+1. **Single user:** swAItch runs as the same OS user as the IDE; no cross-user access.
+2. **Trusted MCP client:** The process that connects to swAItch (stdio or localhost HTTP) is trusted not to abuse the API beyond normal tool usage.
+3. **IDE data integrity:** We do not guarantee integrity of IDE storage; we read what is on disk. Corruption or manipulation of IDE DBs is outside our threat model.
+4. **No persistence of secrets:** swAItch does not persist API keys or credentials; it only reads IDE-provided data. If future features add auth, secrets should be handled via env vars or secure credential storage.
+5. **Dependencies:** FastMCP, watchfiles, Pydantic, and the standard library are trusted; supply chain is out of scope but lockfiles and pinned deps are recommended.
+
+## Security Checklist for New Features
+
+When adding features, consider:
+
+- [ ] Does this feature accept user/client-controlled file paths? If yes, restrict to configured roots and validate.
+- [ ] Are we logging or returning sensitive content (full messages, secrets) in errors or logs?
+- [ ] For HTTP: is the server bound to a safe default (127.0.0.1)? Is auth documented or implemented if exposed?
+- [ ] For new parsers: read-only access to IDE data? Parameterized/safe queries if using SQL?
+- [ ] For new tools: cap list sizes and validate IDs to limit DoS and abuse.
+- [ ] If writing to disk (e.g. cache): under `~/.swaitch/` only; no overwriting of IDE or system files.
+
+---
+
+*Last updated: 2025. Review when adding transports, parsers, or persistence.*

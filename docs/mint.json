@@ -1,0 +1,55 @@
+{
+    "$schema": "https://mintlify.com/schema.json",
+    "name": "swAItch",
+    "favicon": "/favicon.svg",
+    "colors": {
+        "primary": "#7C3AED",
+        "light": "#A78BFA",
+        "dark": "#5B21B6",
+        "anchors": {
+            "from": "#7C3AED",
+            "to": "#2563EB"
+        }
+    },
+    "topbarLinks": [
+        {
+            "name": "GitHub",
+            "url": "https://github.com/yourusername/swaitch"
+        }
+    ],
+    "topbarCtaButton": {
+        "name": "Install",
+        "url": "https://pypi.org/project/swaitch/"
+    },
+    "navigation": [
+        {
+            "group": "Get Started",
+            "pages": [
+                "introduction",
+                "quickstart"
+            ]
+        },
+        {
+            "group": "Reference",
+            "pages": [
+                "tools-reference"
+            ]
+        },
+        {
+            "group": "Architecture",
+            "pages": [
+                "architecture",
+                "adding-parsers"
+            ]
+        },
+        {
+            "group": "Security",
+            "pages": [
+                "threat-model"
+            ]
+        }
+    ],
+    "footerSocials": {
+        "github": "https://github.com/yourusername/swaitch"
+    }
+}
