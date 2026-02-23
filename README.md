@@ -252,8 +252,6 @@ MIT — see [LICENSE](LICENSE)
 
 <div align="center">
 
-**Built with [FastMCP v3](https://gofastmcp.com)**
-
 [⬆ Back to top](#swaitch)
 
 </div>
