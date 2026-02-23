@@ -1,11 +1,14 @@
 <div align="center">
 
-# swAItch
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/logo-light.png">
+  <img alt="swAItch" src="docs/logo.png" height="80">
+</picture>
 
 ### Switch IDEs without losing your AI conversation context.
 
-[![PyPI version](https://img.shields.io/pypi/v/swaitch?color=blue&logo=pypi&logoColor=white)](https://pypi.org/project/swaitch/)
-[![Python](https://img.shields.io/pypi/pyversions/swaitch?logo=python&logoColor=white)](https://pypi.org/project/swaitch/)
+[![PyPI version](https://badge.fury.io/py/swaitch.svg)](https://pypi.org/project/swaitch/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-Compatible-purple?logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjEwIi8+PC9zdmc+)](https://modelcontextprotocol.io/)
 
@@ -60,7 +63,6 @@ swAItch makes IDE conversations portable. It's an [MCP server](https://modelcont
 - **Live updates** — file system watcher detects new conversations in real-time.
 - **Zero config** — auto-detects installed IDEs and their conversation data.
 - **One command** — `pip install swaitch && swaitch` and you're running.
-- **SOLID architecture** — clean abstractions, dependency inversion, single-responsibility modules.
 
 ## Supported IDEs
 
@@ -170,7 +172,7 @@ sequenceDiagram
 
 ## Architecture
 
-swAItch follows **SOLID principles** with a clean, extensible design:
+swAItch features a clean, extensible design:
 
 ```
 src/swaitch/

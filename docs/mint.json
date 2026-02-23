@@ -7,12 +7,12 @@
         "light": "/logo-light.png"
     },
     "colors": {
-        "primary": "#7C3AED",
-        "light": "#A78BFA",
-        "dark": "#5B21B6",
+        "primary": "#DC2626",
+        "light": "#F87171",
+        "dark": "#991B1B",
         "anchors": {
-            "from": "#7C3AED",
-            "to": "#2563EB"
+            "from": "#DC2626",
+            "to": "#000000"
         }
     },
     "topbarLinks": [
