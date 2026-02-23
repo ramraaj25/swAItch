@@ -13,7 +13,7 @@
 <br/>
 Stop losing context. Start where you left off — in any IDE.
 
-[Install](#install) · [Quick Start](#quick-start) · [Tools](#tools) · [Docs](https://swaitch.mintlify.app) · [Roadmap](#roadmap) · [Contributing](#contributing)
+[Install](#install) · [Quick Start](#quick-start) · [Tools](#tools) · [Docs](https://swaitch.mintlify.app) · [Contributing](#contributing)
 
 </div>
 
@@ -221,19 +221,7 @@ Then register it in `server.py`:
 registry.register(MyIDEParser())
 ```
 
-## Roadmap
 
-- [x] Parser registry with auto-detection
-- [x] Cursor parser
-- [x] File system watcher
-- [x] SQLite central caching database
-- [x] PyPI packaging setup
-- [ ] VS Code Copilot parser
-- [ ] Codex parser
-- [ ] Windsurf parser
-- [ ] Semantic search across conversations
-- [ ] Web dashboard
-- [ ] Conversation analytics
 
 ## Configuration
 
